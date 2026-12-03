@@ -359,6 +359,10 @@ body.menu-open .menu-overlay {
 .menu-links a:nth-child(4) .pulse::after { animation-delay: 1s; }
 .menu-links a:nth-child(5) .pulse::after { animation-delay: 1.33s; }
 .menu-links a:nth-child(6) .pulse::after { animation-delay: 1.66s; }
+/* (03/12/2026) El menú pasó de seis a siete apartados (Contact / Contacto es
+   el séptimo) pero la cascada se quedó en seis: sin esta regla el halo de
+   Contact arrancaba en 0 s —el primero— en vez de seguir la serie de 0,33 s. */
+.menu-links a:nth-child(7) .pulse::after { animation-delay: 1.99s; }
 /* Con el menú abierto la onda triangular arranca DE CERO. Cada halo empieza
    su retardo cuando entra la plancha, no a mitad de un ciclo que nadie veía. */
 body.menu-open .menu-links a .pulse::after { animation-name: pulse; }
@@ -370,6 +374,11 @@ body.menu-open .menu-links a:nth-child(3) { transition-delay: 0.29s; }
 body.menu-open .menu-links a:nth-child(4) { transition-delay: 0.36s; }
 body.menu-open .menu-links a:nth-child(5) { transition-delay: 0.43s; }
 body.menu-open .menu-links a:nth-child(6) { transition-delay: 0.5s; }
+/* (03/12/2026) Séptimo apartado —Contact—: sin nth-child(7) heredaba
+   transition-delay: 0 s y entraba ANTES que Generated, rompiendo el despliegue
+   de arriba abajo del menú burger (solo móvil: en escritorio el burger está
+   oculto). Sigue la serie de 70 ms: 0,50 + 0,07 = 0,57 s. */
+body.menu-open .menu-links a:nth-child(7) { transition-delay: 0.57s; }
 .menu-lang {
     margin-top: 2rem;
     opacity: 0; transform: translateY(40px);
@@ -378,7 +387,10 @@ body.menu-open .menu-links a:nth-child(6) { transition-delay: 0.5s; }
 .menu-lang .lang-switch { font-size: 0.95rem; }
 /* En menú vertical, el filete superior separa el selector de idioma de los enlaces. */
 .menu-lang { padding-top: 1.5rem; border-top: 1px solid var(--line); max-width: 16rem; }
-body.menu-open .menu-lang { opacity: 1; transform: translateY(0); transition-delay: 0.57s; }
+/* (03/12/2026) 0,57 → 0,64 s: Contact ocupa ahora el escalón de 0,57 s y el
+   selector ES/EN —que va debajo— entra un paso (70 ms) después para que la
+   cascada siga siendo estrictamente de arriba abajo. */
+body.menu-open .menu-lang { opacity: 1; transform: translateY(0); transition-delay: 0.64s; }
 
 /* ── HERO ────────────────────────────────────────────────── */
 .hero {
