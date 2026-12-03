@@ -204,12 +204,12 @@ test('los triángulos verdes y su halo triangular conservan la cascada del menú
     assert.match(enMenu, /margin-right:\s*0\.45em/);
     assert.match(enMenu, /transform:\s*translateY\(-0\.08em\)/,
         'el triángulo del menú burger conserva su posición original');
-    for (const [n, delay] of [[2, '0.33'], [3, '0.66'], [4, '1'], [5, '1.33'], [6, '1.66']]) {
+    for (const [n, delay] of [[2, '0.33'], [3, '0.66'], [4, '1'], [5, '1.33'], [6, '1.66'], [7, '1.99']]) {
         assert.match(estilos,
             new RegExp(`\\.menu-links a:nth-child\\(${n}\\) \\.pulse::after \\{ animation-delay: ${delay}s; \\}`),
             `el halo triangular ${n} sigue con su retardo`);
     }
-    // Con el menú cerrado los seis halos NO corren: al desplegar cada uno
+    // Con el menú cerrado los siete halos NO corren: al desplegar cada uno
     // arranca desde cero, sin aparecer a mitad de una expansión invisible.
     const haloEnMenu = regla('.menu-links a .pulse::after');
     assert.match(haloEnMenu, /animation-name:\s*none/, 'quietos mientras el menú está oculto');
@@ -229,7 +229,7 @@ test('con «reducir movimiento» el menú entra entero, sin saltos escalonados',
         'animation-delay', 'transition-delay']) {
         assert.match(universal, new RegExp(`${propiedad}:\\s*[^;]+ !important`),
             `${propiedad} tiene que quedar anulado: si solo se corta la duración, ` +
-            `los retardos de 0,15–0,57 s del menú siguen vivos y los apartados ` +
+            `los retardos de 0,15–0,64 s del menú siguen vivos y los apartados ` +
             `entran uno cada 70 ms, de golpe`);
     }
 });
@@ -244,7 +244,8 @@ test('el selector ES/EN del menú no se toca', () => {
     assert.match(estilos, /\.menu-lang \.lang-switch \{ font-size: 0\.95rem; \}/);
     const abierto = regla('body.menu-open .menu-lang');
     assert.match(abierto, /opacity:\s*1/);
-    assert.match(abierto, /transition-delay:\s*0\.57s/);
+    // 0,57 → 0,64 s (03/12/2026): Contact ocupa el escalón de 0,57 s.
+    assert.match(abierto, /transition-delay:\s*0\.64s/);
 });
 
 test('la animación del contenido del menú no se toca', () => {
@@ -256,18 +257,34 @@ test('la animación del contenido del menú no se toca', () => {
     const abierto = regla('body.menu-open .menu-links a');
     assert.match(abierto, /opacity:\s*1/);
     assert.match(abierto, /transform:\s*translateY\(0\)/);
-    for (const [n, delay] of [[1, '0.15'], [2, '0.22'], [3, '0.29'], [4, '0.36'], [5, '0.43'], [6, '0.5']]) {
+    for (const [n, delay] of [[1, '0.15'], [2, '0.22'], [3, '0.29'], [4, '0.36'], [5, '0.43'], [6, '0.5'], [7, '0.57']]) {
         assert.match(estilos,
             new RegExp(`body\\.menu-open \\.menu-links a:nth-child\\(${n}\\) \\{ transition-delay: ${delay}s; \\}`),
             `el enlace ${n} sigue con su retardo`);
     }
+    // El séptimo apartado (Contact) tiene que entrar después del sexto y antes
+    // del selector ES/EN: sin nth-child(7) heredaba 0 s y salía el primero.
+    const retrasos = [];
+    for (let n = 1; n <= 7; n++) {
+        retrasos.push(segundos(
+            /transition-delay:\s*([0-9]*\.?[0-9]+s)/
+                .exec(regla(`body.menu-open .menu-links a:nth-child(${n})`))[1]));
+    }
+    for (let n = 1; n < 7; n++) {
+        assert.ok(retrasos[n] > retrasos[n - 1],
+            `el enlace ${n + 1} entra después del ${n}: la cascada es de arriba abajo`);
+    }
+    const langRetraso = segundos(
+        /transition-delay:\s*([0-9]*\.?[0-9]+s)/.exec(regla('body.menu-open .menu-lang'))[1]);
+    assert.ok(langRetraso > retrasos[6],
+        'ES/EN entra después de Contact, el último enlace');
 });
 
 test('las páginas EN/ES piden styles.css con la versión de caché nueva', () => {
     for (const page of ['index.html', 'es/index.html']) {
         const html = fs.readFileSync(path.join(root, page), 'utf8');
-        assert.match(html, /styles\.css\?v=235/, `${page} debe pedir styles.css?v=235`);
-        assert.doesNotMatch(html, /styles\.css\?v=228/, `${page} no puede quedarse en la versión vieja`);
+        assert.match(html, /styles\.css\?v=236/, `${page} debe pedir styles.css?v=236`);
+        assert.doesNotMatch(html, /styles\.css\?v=235/, `${page} no puede quedarse en la versión vieja`);
     }
     // EN y ES comparten la misma hoja (es/styles.css es un symlink).
     assert.equal(fs.realpathSync(path.join(root, 'es/styles.css')),
@@ -279,7 +296,7 @@ test('ninguna página se queda atrás con la versión de caché', () => {
     assert.ok(paginas.length >= 20, 'se han recorrido las páginas del repo');
     for (const pagina of paginas) {
         const html = fs.readFileSync(pagina, 'utf8');
-        assert.doesNotMatch(html, /styles\.css\?v=(?!235)\d+/,
+        assert.doesNotMatch(html, /styles\.css\?v=(?!236)\d+/,
             `${path.relative(root, pagina)} pide una versión vieja de styles.css`);
     }
 });
