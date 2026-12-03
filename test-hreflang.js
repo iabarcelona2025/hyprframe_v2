@@ -91,7 +91,7 @@ for (const page of englishOnlyProjectPages) {
     });
 }
 
-for (const file of ["builder.html", "es/builder.html", "404.html", "es/404.html"]) {
+for (const file of ["404.html", "es/404.html"]) {
     test(`${file}: excluded from hreflang and remains noindex`, () => {
         const page = readPage(file);
         assert.equal(page.alternates.length, 0);

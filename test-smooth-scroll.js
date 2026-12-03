@@ -280,9 +280,8 @@ const smoothEnabled = (page) => page.doc.documentElement.classList.contains("hf-
 
 /* ── 9b. Cobertura: el archivo va en todas las páginas públicas ──────────── */
 {
-    const paginas = [...fs.readdirSync(root).filter((f) => f.endsWith(".html")),
+    const publicas = [...fs.readdirSync(root).filter((f) => f.endsWith(".html")),
                      ...fs.readdirSync(path.join(root, "es")).filter((f) => f.endsWith(".html")).map((f) => `es/${f}`)];
-    const publicas = paginas.filter((f) => !f.endsWith("builder.html"));   // herramienta interna
     const sinScript = publicas.filter((f) => {
         const t = fs.readFileSync(path.join(root, f), "utf8");
         return !/<script src="\/?smooth-scroll\.js\?v=\d+" defer><\/script>/.test(t);

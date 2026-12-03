@@ -42,9 +42,6 @@ function boot(page, storage = null, blockStorage = false, transform = null) {
     };
     window.Image = class { set src(v) { this._src = v; } get src() { return this._src; } };
     window.EventSource = class { constructor() {} };
-    // builder.html llama a lucide.createIcons() en su window.onload; el CDN no
-    // se descarga en jsdom, así que se stubbea igual que los otros globales.
-    window.lucide = { createIcons() {} };
 
     if (blockStorage) {
         Object.defineProperty(window, "localStorage", { configurable: true, get() { throw new Error("blocked"); } });
@@ -158,7 +155,7 @@ const consentOf = (window) => {
         .filter((a) => a[0] === "consent" && a[1] === "default")
         .map((a) => a[2]);
 
-    // Las 29 páginas envían el interruptor encendido, con defaults 'denied'
+    // Las páginas envían el interruptor encendido, con defaults 'denied'
     // globales (sin restricción de región: todo el EEE queda cubierto), y el
     // bloque va ANTES del gtag.js cuando la página lo carga.
     const projectPages = [
@@ -169,8 +166,8 @@ const consentOf = (window) => {
     ];
     const translatedProjectPages = projectPages.filter((p) => p !== "project-dek.html");
     const allPages = [
-        "index.html", "legacy.html", "builder.html", ...projectPages,
-        "es/index.html", "es/legacy.html", "es/builder.html",
+        "index.html", "legacy.html", ...projectPages,
+        "es/index.html", "es/legacy.html",
         ...translatedProjectPages.map((p) => "es/" + p),
         "cookie-policy.html", "es/cookie-policy.html",
     ];
@@ -255,20 +252,7 @@ const consentOf = (window) => {
         consentUpdates(ctx.window).length === 1 &&
         consentUpdates(ctx.window)[0].analytics_storage === "granted");
 
-    /* ── 13. builder.html (CLB) también lleva el banner ── */
-    ctx = boot("builder.html");
-    ctx.window.eval(cookiesJs);
-    await wait(60);
-    check("CLB: el banner aparece", !!bannerOf(ctx.doc));
-    check("CLB: tiene los dos botones",
-        !!ctx.doc.querySelector(".cookie-accept") && !!ctx.doc.querySelector(".cookie-reject"));
-    check("CLB: incluye cookies.js",
-        /cookies\.js\?v=/.test(fs.readFileSync(path.join(root, "builder.html"), "utf8")));
-    check("CLB: define sus propios estilos del banner",
-        /\.cookie-banner\s*\{/.test(fs.readFileSync(path.join(root, "builder.html"), "utf8")));
-    check("CLB: sin errores", ctx.errors.length === 0, ctx.errors.join("; "));
-
-    /* ── 14. Barra conforme: información, enlace y alternativas ── */
+    /* ── 13. Barra conforme: información, enlace y alternativas ── */
     ctx = boot("legacy.html");
     ctx.window.eval(cookiesJs);
     await wait(60);
@@ -287,7 +271,7 @@ const consentOf = (window) => {
     check("Barra: el panel de preferencias arranca cerrado",
         banner.querySelector("#cookiePrefs").hidden === true);
 
-    /* ── 15. Consentimiento por finalidades ── */
+    /* ── 14. Consentimiento por finalidades ── */
     banner.querySelector("[data-cookie-config]").click();
     await wait(20);
     check("Configurar: el panel se despliega",
@@ -317,7 +301,7 @@ const consentOf = (window) => {
     check("Guardar con analítica: consent update granted",
         consentUpdates(ctx.window).at(-1)?.analytics_storage === "granted");
 
-    /* ── 16. Retirada del consentimiento desde el pie de página ── */
+    /* ── 15. Retirada del consentimiento desde el pie de página ── */
     ctx = boot("legacy.html", {
         hfCookieConsent: JSON.stringify({ value: "granted", until: Date.now() + 864e5 }),
     });
@@ -338,18 +322,15 @@ const consentOf = (window) => {
     check("Retirar: consent update denied",
         consentUpdates(ctx.window).at(-1)?.analytics_storage === "denied");
 
-    /* ── 17. Enlaces legales en las 28 páginas y política en EN/ES ── */
+    /* ── 16. Enlaces legales y política en EN/ES ── */
     for (const page of allPages) {
         const src = fs.readFileSync(path.join(root, page), "utf8");
         const footer = (src.match(/<footer\b[\s\S]*?<\/footer>/i) || [""])[0];
-        const isBuilder = page.endsWith("builder.html");
-        const settingsArea = isBuilder ? src : footer;
         const settingsLabel = page.startsWith("es/") ? "Configurar cookies" : "Cookie settings";
         check(`${page}: enlaza la política y ofrece configurar`,
             /href="cookie-policy\.html"/.test(src) &&
-            /data-cookie-settings/.test(settingsArea) &&
-            settingsArea.includes(settingsLabel) &&
-            (!isBuilder || /w-px h-3/.test(src)));
+            /data-cookie-settings/.test(footer) &&
+            footer.includes(settingsLabel));
     }
     for (const page of ["404.html", "es/404.html"]) {
         const src = fs.readFileSync(path.join(root, page), "utf8");
@@ -379,7 +360,7 @@ const consentOf = (window) => {
     check("Política: entra en el sitemap",
         /https:\/\/hyprframe\.com\/cookie-policy\.html/.test(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8")));
 
-    /* ── 18. Barra inferior de ancho completo, como la referencia ── */
+    /* ── 17. Barra inferior de ancho completo, como la referencia ── */
     const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
     const barRule = (css.match(/\.cookie-banner \{[\s\S]*?\}/) || [""])[0];
     const headerRule = (css.match(/\.site-header\.scrolled \{[\s\S]*?\}/) || [""])[0];
@@ -414,7 +395,7 @@ const consentOf = (window) => {
     check("Barra: preferencias abre el panel por finalidades",
         !!bar.querySelector("#cookiePrefs") && bar.querySelector("#cookiePrefs").hidden === true);
 
-    /* ── 19. Interruptor de analítica en la propia política ── */
+    /* ── 18. Interruptor de analítica en la propia política ── */
     ctx = boot("cookie-policy.html");
     ctx.window.eval(cookiesJs);
     await wait(60);
@@ -446,7 +427,7 @@ const consentOf = (window) => {
     check("Política: al volver, el interruptor refleja la decisión",
         ctx.doc.querySelector("[data-cookie-policy-toggle]").checked === true);
 
-    /* ── 20. Fondo gris oscuro de la página legal ── */
+    /* ── 19. Fondo gris oscuro de la página legal ── */
     check("Política: el <body> se marca como página legal",
         /<body class="page-legal">/.test(policyEn) && /<body class="page-legal">/.test(policyEs));
     const legalRule = (css.match(/body\.page-legal \{([^}]*)\}/) || ["", ""])[1];
@@ -466,7 +447,7 @@ const consentOf = (window) => {
         /body \{\s*background:\s*var\(--bg\)/.test(css.replace(/\n/g, " ")) ||
         /\nbody \{[\s\S]*?background: var\(--bg\)/.test(css));
 
-    /* ── 20. Página sin cabecera: logo dentro del escrito, sin ES/EN ── */
+    /* ── 19. Página sin cabecera: logo dentro del escrito, sin ES/EN ── */
     for (const [file, source] of [["EN", policyEn], ["ES", policyEs]]) {
         check(`Política ${file}: sin cabecera fija ni selector de idioma`,
             !/site-header/.test(source) && !/lang-switch/.test(source));
