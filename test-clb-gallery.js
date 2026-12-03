@@ -81,7 +81,12 @@ test("desktop-only: direct #clb anchors position the whole section 18px higher",
     // El ancla es la sección entera (#clb), en la landing en inglés y en español.
     for (const page of ["index.html", path.join("es", "index.html")]) {
         const pageDoc = new JSDOM(fs.readFileSync(path.join(root, page), "utf8")).window.document;
-        assert.equal(pageDoc.querySelector(".clb-cta").getAttribute("href"), "https://clb.hyprframe.com/", `${page}: enlace del botón CLB`);
+        const destination = page === "index.html" ? "https://clb.hyprframe.com/" : "https://clb.hyprframe.com/es/";
+        assert.equal(pageDoc.querySelector(".clb-cta").getAttribute("href"), destination, `${page}: enlace del botón CLB`);
+        for (const menu of [".main-nav", ".menu-links"]) {
+            const clb = [...pageDoc.querySelectorAll(`${menu} a`)].find(link => link.textContent.trim() === "CLB");
+            assert.equal(clb?.getAttribute("href"), destination, `${page}: enlace CLB en ${menu}`);
+        }
         assert.ok(pageDoc.querySelector("section.clb#clb"), `${page}: la sección es el destino del ancla`);
     }
     // El scroll con inercia lee ese margen (scroll-margin-top) al ir al ancla; el
