@@ -111,13 +111,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         /LLM-ready prompts/.test(clbCopy) && /Precise Technical Setup/.test(clbCopy) &&
         /grain, halation, and saturation/.test(clbCopy) && /Dual-Format Generation/.test(clbCopy) &&
         /Semantic Prompt/.test(clbCopy) && /Technical JSON/.test(clbCopy));
-    check("CLB: TEST NOW opens builder.html",
-        clbCta && clbCta.getAttribute("href") === "builder.html" &&
+    check("CLB: TEST NOW opens the CLB subdomain",
+        clbCta && clbCta.getAttribute("href") === "https://clb.hyprframe.com/" &&
         clbCta.textContent.trim().startsWith("TEST NOW"));
     const clbNavLinks = [...doc.querySelectorAll(".main-nav a, .menu-links a")]
         .filter((link) => link.textContent.trim().endsWith("CLB"));
-    check("CLB links in the top and mobile menus point to the landing section",
-        clbNavLinks.length === 2 && clbNavLinks.every((link) => link.getAttribute("href") === "#clb"));
+    check("CLB links in the top and mobile menus open the CLB subdomain",
+        clbNavLinks.length === 2 && clbNavLinks.every((link) => link.getAttribute("href") === "https://clb.hyprframe.com/"));
     check("CLB occupies a full viewport so Contact does not appear when the anchor opens",
         /\.clb\s*\{[^}]*min-height:\s*100svh/.test(css));
     const contactSection = doc.getElementById("contact");

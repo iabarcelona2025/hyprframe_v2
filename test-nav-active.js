@@ -112,7 +112,7 @@ function boot({ pagina = "index.html", desktop = true } = {}) {
     return { window, doc, state, remeasure, scrollToY, wait, activeHref, legacyMarked, clickNav };
 }
 
-const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CLB = "#clb", CONTACT = "#contact";
+const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CONTACT = "#contact";
 
 /* ── 1. CSS: el apartado activo se distingue solo por el color del texto ─── */
 {
@@ -154,12 +154,12 @@ const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CLB = "#clb", CON
     check("al cruzar DNAi, se enciende DNAi", page.activeHref() === SERVICES);
     page.scrollToY(6400 - LINE + 20);
     await page.wait();
-    check("al cruzar CLB, se enciende CLB", page.activeHref() === CLB);
+    check("al cruzar CLB, el último enlace interno activo sigue siendo DNAi", page.activeHref() === SERVICES);
 
     // Contact (7600) nunca cruza la línea: como máximo está en 7480.
     page.scrollToY(MAX_Y - 200);
     await page.wait();
-    check("a 200px del final todavía manda CLB", page.activeHref() === CLB);
+    check("a 200px del final todavía manda DNAi", page.activeHref() === SERVICES);
     page.scrollToY(MAX_Y);
     await page.wait();
     check("al final del documento se enciende Contact (aunque su inicio no cruce la línea)",
@@ -185,18 +185,18 @@ const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CLB = "#clb", CON
 
     /* ── 3. El clic manda mientras la inercia llega ───────────────────────── */
     const click = boot();
-    click.clickNav(CLB);
-    check("al pulsar CLB se enciende al momento, sin esperar al scroll",
-        click.activeHref() === CLB);
+    click.clickNav(SERVICES);
+    check("al pulsar DNAi se enciende al momento, sin esperar al scroll",
+        click.activeHref() === SERVICES);
     click.scrollToY(3600);            // de camino, en zona de About
     await click.wait();
     check("mientras viaja, el resaltado no parpadea por los apartados del camino",
-        click.activeHref() === CLB);
-    click.scrollToY(6200);            // ya en CLB: la posición y el clic coinciden
+        click.activeHref() === SERVICES);
+    click.scrollToY(5000);            // ya en DNAi: la posición y el clic coinciden
     await click.wait();
-    click.scrollToY(5000);            // y al seguir, vuelve a mandar la posición
+    click.scrollToY(3600);            // al volver a About, vuelve a mandar la posición
     await click.wait();
-    check("al llegar, la posición recupera el mando", click.activeHref() === SERVICES);
+    check("al llegar, la posición recupera el mando", click.activeHref() === ABOUT);
 
     /* La rueda devuelve el mando antes de llegar */
     const wheel = boot();
@@ -221,7 +221,7 @@ const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CLB = "#clb", CON
     const leaving = boot();
     leaving.scrollToY(6200);
     await leaving.wait();
-    check("escritorio: CLB encendido", leaving.activeHref() === CLB);
+    check("escritorio: DNAi encendido", leaving.activeHref() === SERVICES);
     leaving.state.desktop = false;                       // el usuario estrecha la ventana
     leaving.scrollToY(6200);
     await leaving.wait();

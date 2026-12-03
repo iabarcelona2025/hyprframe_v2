@@ -15,7 +15,7 @@ test("CLB gallery precedes Key Capabilities and TEST NOW sits directly below its
         ["clb-intro", "clb-showcase", "clb-side"]);
     const side = grid.querySelector(".clb-side");
     assert.deepEqual([...side.children].map(el => el.className), ["clb-capabilities", "clb-cta magnetic"]);
-    assert.equal(side.querySelector(".clb-cta").getAttribute("href"), "builder.html");
+    assert.equal(side.querySelector(".clb-cta").getAttribute("href"), "https://clb.hyprframe.com/");
     assert.match(css, /\.clb-side\s*\{[^}]*grid-area:\s*side;[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
     assert.match(css, /grid-template-areas:\s*"intro"\s*"showcase"\s*"side"/);
 });
@@ -62,13 +62,13 @@ test("desktop-only anchor: Key Capabilities starts level with the intro text on 
     assert.doesNotMatch(css.match(/(?:^|\n)\.clb-cta\s*\{[^}]*\}/)[0], /margin-top:\s*auto/);
 });
 
-test("desktop-only: the top-menu CLB link anchors the whole section 18px higher", () => {
+test("desktop-only: direct #clb anchors position the whole section 18px higher", () => {
     // El menú superior (.main-nav) existe a partir de 1025px; por debajo lo
     // sustituye el burger y el ancla no cambia.
     const rule = css.match(/@media \(min-width: 1025px\)\s*\{\s*\.clb\s*\{([^}]*)\}\s*\}/)?.[1];
     assert.ok(rule, "desktop rule that moves the #clb anchor");
     // El destino del ancla baja 18px por la página: la sección completa (título,
-    // párrafo, carrusel, capacidades y CTA) se ve 18px más arriba al pulsar CLB.
+    // párrafo, carrusel, capacidades y CTA) se ve 18px más arriba al abrir #clb.
     assert.match(rule, /scroll-margin-top:\s*-18px;/);
     // Con el ancla abierta la sección sigue llenando la ventana: Contact no asoma.
     assert.match(rule, /min-height:\s*calc\(100svh \+ 18px\);/);
@@ -81,7 +81,7 @@ test("desktop-only: the top-menu CLB link anchors the whole section 18px higher"
     // El ancla es la sección entera (#clb), en la landing en inglés y en español.
     for (const page of ["index.html", path.join("es", "index.html")]) {
         const pageDoc = new JSDOM(fs.readFileSync(path.join(root, page), "utf8")).window.document;
-        assert.ok(pageDoc.querySelector('.main-nav a[href="#clb"]'), `${page}: enlace CLB del menú superior`);
+        assert.equal(pageDoc.querySelector(".clb-cta").getAttribute("href"), "https://clb.hyprframe.com/", `${page}: enlace del botón CLB`);
         assert.ok(pageDoc.querySelector("section.clb#clb"), `${page}: la sección es el destino del ancla`);
     }
     // El scroll con inercia lee ese margen (scroll-margin-top) al ir al ancla; el
