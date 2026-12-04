@@ -557,8 +557,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         /\.preloader-triangle--inner\s*\{\s*animation:\s*preloader-spin-counterclockwise\s+0\.48s\s+linear\s+infinite;\s*\}/.test(css) &&
         /preloader-spin-clockwise\s*\{\s*to\s*\{\s*transform:\s*rotate\(360deg\)/.test(css) &&
         /preloader-spin-counterclockwise\s*\{\s*to\s*\{\s*transform:\s*rotate\(-360deg\)/.test(css));
-    check("preloader orbit is reduced by 7px and stays centered",
-        /\.preloader-orbits\s*\{[^}]*top:\s*calc\(12\.5% \+ 4\.5px\);[^}]*left:\s*calc\(12\.5% \+ 4\.5px\);[^}]*width:\s*calc\(75% - 9px\);[^}]*height:\s*calc\(75% - 9px\);[^}]*opacity:\s*0\.8;/s.test(css));
+    check("preloader orbit stays compact and centered at every viewport size",
+        /\.preloader-orbits\s*\{[^}]*inset:\s*0;[^}]*margin:\s*auto;[^}]*width:\s*90px;[^}]*height:\s*90px;[^}]*opacity:\s*0\.8;/s.test(css));
+    const innerPoints = triangles[1].getAttribute("points").split(/\s+/)
+        .map(pair => pair.split(",").map(Number));
+    const innerClearance = Math.min(...innerPoints.map(([x, y], i) => {
+        const [nx, ny] = innerPoints[(i + 1) % innerPoints.length];
+        return Math.abs((nx - x) * (y - 50) - (ny - y) * (x - 50))
+            / Math.hypot(nx - x, ny - y);
+    })) * 0.9 - 0.5; // escala del SVG y mitad del trazo
+    check("preloader inner outline clears the three-digit counter at any angle",
+        innerClearance >= Math.hypot(12, 6));
     check("preloader triangles fade out 0.3s before the counter reaches 100",
         /\.preloader\.triangles-fading \.preloader-triangle\s*\{[^}]*opacity:\s*0;[^}]*transition:\s*opacity 0\.3s/.test(css) &&
         /n >= 90 && preloader\) preloader\.classList\.add\("triangles-fading"\)/.test(js));

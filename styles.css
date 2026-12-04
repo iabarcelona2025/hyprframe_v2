@@ -154,8 +154,9 @@ html.hf-skip-intro .preloader { display: none; }
     font-family: var(--font-head);
 }
 .preloader-orbits {
-    position: absolute; top: calc(12.5% + 4.5px); left: calc(12.5% + 4.5px);
-    display: block; width: calc(75% - 9px); height: calc(75% - 9px);
+    /* El círculo inscrito del triángulo interior deja sitio al «100» al girar. */
+    position: absolute; inset: 0; margin: auto;
+    display: block; width: 90px; height: 90px;
     overflow: visible;
     opacity: 0.8;
 }
