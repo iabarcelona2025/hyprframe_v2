@@ -314,18 +314,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // 18/10/2026 — Menú burger: la plancha del overlay se difumina al abrir.
     // La primera versión lo hacía con una rampa (blur(0) → blur(14px) en 0,12 s)
     // para que el velo ya estuviera puesto cuando empieza a entrar el primer
-    // enlace (transition-delay 0,15 s).
-    // 18/10/2026 (2ª pasada) — esa rampa se quita: animar el radio del
-    // desenfoque obligaba a remuestrear el fondo de TODA la pantalla en cada
-    // frame mientras el clip-path se recortaba, y en móvil los seis apartados
-    // entraban saltando (parpadeaban). El blur va fijado en 14px desde el primer
-    // frame —la intención de partida sigue cumplida, y con más holgura— y la
-    // transición de la plancha vuelve a ser solo la apertura circular de 0,8 s.
-    // Mismo criterio que la cabecera (§ Header) desde el 30/09/2026.
-    check("burger menu overlay keeps a fixed 14px blur (never animated) and the 0.8s circular opening",
-        /\.menu-overlay\s*\{[^}]*backdrop-filter:\s*none[^}]*transition:\s*clip-path 0\.8s var\(--ease-out\)(?!,\s*backdrop-filter)/.test(css) &&
-        /body\.menu-open \.menu-overlay\s*\{[^}]*backdrop-filter:\s*blur\(14px\)/.test(css));
-    check("the overlay blur is already in place before the first menu link starts entering",
+    // enlace (transition-delay 0,15 s). El blur espera a que acabe el círculo.
+    check("burger overlay keeps the 0.8s circular opening and defers the fixed blur",
+        /\.menu-overlay\s*\{[^}]*--menu-reveal-duration:\s*0\.8s[^}]*transition:\s*clip-path var\(--menu-reveal-duration\) var\(--ease-out\)/.test(css) &&
+        /animation:\s*menu-set-backdrop 1ms step-end var\(--menu-reveal-duration\) forwards/.test(css) &&
+        /@keyframes menu-set-backdrop\s*\{\s*from, to\s*\{[^}]*backdrop-filter:\s*blur\(14px\)/.test(css));
+    check("the first menu link still starts at 0.15s",
         /body\.menu-open \.menu-links a:nth-child\(1\)\s*\{\s*transition-delay:\s*0\.15s;/.test(css));
     check("menu overlay is promoted to a stable compositor layer", /\.menu-overlay\s*\{[^}]*transform:\s*translateZ\(0\)/.test(css));
     check("menu locks the root viewport scroller rather than body", /html:has\(body\.menu-open\)\s*\{\s*overflow:\s*hidden;\s*\}/.test(css) && !/body\.menu-open\s*\{\s*overflow:\s*hidden/.test(css));

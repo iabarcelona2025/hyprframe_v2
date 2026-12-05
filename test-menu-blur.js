@@ -78,41 +78,29 @@ function paginasConStyles() {
     return salida.filter((f) => /styles\.css\?v=\d+/.test(fs.readFileSync(f, 'utf8')));
 }
 
-test('el velo llega difuminado desde el primer frame y no anima el desenfoque', () => {
+test('el velo abre sin desenfoque y recupera el blur fijo al terminar', () => {
     const cerrada = regla('.menu-overlay');
-    assert.match(cerrada, /backdrop-filter:\s*none/,
-        'cerrado no hay filtro activo: un backdrop-filter —aunque sea blur(0)— ' +
-        'crea un backdrop root que se composita con el menú oculto');
-    assert.match(cerrada, /-webkit-backdrop-filter:\s*none/, 'y tampoco en Safari');
-    const abierta = regla('body.menu-open .menu-overlay');
-    assert.match(abierta, /backdrop-filter:\s*blur\(14px\)/,
-        'con el menú abierto la plancha se difumina');
-    assert.match(abierta, /-webkit-backdrop-filter:\s*blur\(14px\)/,
-        'y también en Safari');
-    // Y el radio NO se anima: remuestrear el fondo de toda la ventana en cada
-    // frame, a la vez que el clip-path se recorta, es lo que hacía saltar los
-    // seis apartados al abrir en móvil.
-    assert.doesNotMatch(cerrada, /backdrop-filter\s+[0-9]*\.?[0-9]+s/,
-        'el desenfoque no puede estar en la lista de transiciones de la plancha');
-    assert.doesNotMatch(abierta, /backdrop-filter\s+[0-9]*\.?[0-9]+s/,
-        'ni en la del estado abierto');
+    assert.match(cerrada, /backdrop-filter:\s*none/);
+    assert.match(cerrada, /-webkit-backdrop-filter:\s*none/);
+    assert.match(cerrada, /--menu-reveal-duration:\s*0\.8s/);
+    const transicion = /transition:\s*([^;]+);/.exec(cerrada)[1];
+    assert.equal(transicion, 'clip-path var(--menu-reveal-duration) var(--ease-out)');
+    const mobile = /@media \(max-width: 1024px\) and \(prefers-reduced-motion: no-preference\)\s*\{\s*body\.menu-open \.menu-overlay\s*\{([^}]*)\}/.exec(estilos)[1];
+    assert.match(mobile, /backdrop-filter:\s*none/);
+    assert.match(mobile, /-webkit-backdrop-filter:\s*none/);
+    assert.match(mobile, /animation:\s*menu-set-backdrop 1ms step-end var\(--menu-reveal-duration\) forwards/);
+    const efecto = /@keyframes menu-set-backdrop\s*\{\s*from, to\s*\{([^}]*)\}/.exec(estilos)[1];
+    assert.match(efecto, /backdrop-filter:\s*blur\(14px\)/);
+    assert.match(efecto, /-webkit-backdrop-filter:\s*blur\(14px\)/);
+    assert.match(regla('body.menu-open .menu-overlay'), /backdrop-filter:\s*blur\(14px\)/,
+        'sin animación circular se mantiene el blur al abrir');
 });
 
-test('el desenfoque está puesto antes de que entre el primer enlace', () => {
-    // Antes se garantizaba con una rampa de 0,12 s; ahora el blur viene fijo
-    // desde el frame 0, así que basta con que el primer enlace siga entrando a
-    // los 0,15 s (ningún enlace puede adelantarse al desenfoque).
+test('la entrada escalonada de los enlaces conserva su primer retardo', () => {
     const retraso = segundos(
         /transition-delay:\s*([0-9]*\.?[0-9]+s)/
             .exec(regla('body.menu-open .menu-links a:nth-child(1)'))[1]);
     assert.equal(retraso, 0.15, 'el primer enlace entra a los 0,15 s');
-    assert.match(regla('body.menu-open .menu-overlay'), /backdrop-filter:\s*blur\(14px\)/,
-        'y el velo ya está difuminado desde el primer frame de la apertura');
-    // La transición de la plancha sigue siendo solo la apertura circular.
-    const transicion = /transition:\s*([^;]+);/.exec(regla('.menu-overlay'))[1];
-    assert.match(transicion, /^clip-path 0\.8s var\(--ease-out\)/);
-    // Y el propio difuminado no puede retrasarse.
-    assert.doesNotMatch(regla('.menu-overlay'), /transition-delay/);
 });
 
 test('el velo se recoge de golpe, sin repliegue circular', () => {
@@ -138,7 +126,7 @@ test('el velo se recoge de golpe, sin repliegue circular', () => {
 test('la apertura circular de clip-path se conserva en 0,8 s', () => {
     const cerrada = regla('.menu-overlay');
     assert.match(cerrada, /clip-path:\s*circle\(0% at calc\(100% - 3rem\) 2\.5rem\)/);
-    assert.match(/transition:\s*([^;]+);/.exec(cerrada)[1], /clip-path\s+0\.8s/);
+    assert.match(/transition:\s*([^;]+);/.exec(cerrada)[1], /clip-path\s+var\(--menu-reveal-duration\)/);
     assert.match(regla('body.menu-open .menu-overlay'),
         /clip-path:\s*circle\(150% at calc\(100% - 3rem\) 2\.5rem\)/);
 });
@@ -283,7 +271,7 @@ test('la animación del contenido del menú no se toca', () => {
 test('las páginas EN/ES piden styles.css con la versión de caché nueva', () => {
     for (const page of ['index.html', 'es/index.html']) {
         const html = fs.readFileSync(path.join(root, page), 'utf8');
-        assert.match(html, /styles\.css\?v=240-terminal-reveal"/, `${page} debe pedir el CSS de la portada`);
+        assert.match(html, /styles\.css\?v=241"/, `${page} debe pedir el CSS de la portada`);
         assert.doesNotMatch(html, /styles\.css\?v=236/, `${page} no puede quedarse en la versión vieja`);
     }
     // EN y ES comparten la misma hoja (es/styles.css es un symlink).
@@ -297,7 +285,7 @@ test('ninguna página se queda atrás con la versión de caché', () => {
     for (const pagina of paginas) {
         const html = fs.readFileSync(pagina, 'utf8');
         const local = path.relative(root, pagina);
-        const esperado = /^(?:es\/)?index\.html$/.test(local) ? '240-terminal-reveal' : '237';
+        const esperado = '241';
         assert.equal(html.match(/styles\.css\?v=([^"]+)"/)?.[1], esperado,
             `${local} pide la versión correspondiente de styles.css`);
     }

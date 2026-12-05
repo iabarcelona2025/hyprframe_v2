@@ -295,28 +295,19 @@ html:has(body.menu-open) { overflow: hidden; }
 html:has(.menu-overlay) { scrollbar-gutter: stable; }
 
 /* ── Fullscreen menu ─────────────────────────────────────── */
-/* El velo NO anima el radio del desenfoque (18/10/2026). Subir blur(0) →
-   blur(14px) obligaba al compositor a remuestrear el fondo difuminado de TODA
-   la pantalla en cada frame, a la vez que el clip-path circular se estaba
-   recortando: en móvil eso se traducía en que los seis apartados entraban a
-   saltos (parpadeaban). Es exactamente el motivo por el que el 30/09/2026 se
-   sacó el `backdrop-filter` de la transición de la cabecera —ver § Header—; la
-   diferencia es que allí la franja mide 60 px y aquí mide la ventana entera.
-   El desenfoque queda FIJADO en 14px: ya está puesto desde el primer frame,
-   que era la intención original (entrar difuminado antes de que llegue el
-   primer enlace, cuyo retardo es 0,15 s), sin coste por frame.
-   Cerrado lleva `none`, no `blur(0)`: un filtro activo —aunque sea a radio 0—
-   crea un backdrop root que obliga a compositar la plancha mientras no se ve,
-   o sea durante todo el scroll de la página. */
+/* El círculo se abre sin desenfoque para no componer ambas capas a la
+   vez. Al terminar el recorte, el velo recupera su blur fijo de 14px.
+   Cerrado no deja ningún filtro activo detrás del contenido. */
 .menu-overlay {
     position: fixed; inset: 0; z-index: 850;
-    /* Keep the backdrop on a stable compositor layer while its clip animates. */
+    /* Mantener estable la composición del velo durante la apertura. */
+    --menu-reveal-duration: 0.8s;
     transform: translateZ(0);
     background: rgba(5, 5, 5, 0.65);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     clip-path: circle(0% at calc(100% - 3rem) 2.5rem);
-    transition: clip-path 0.8s var(--ease-out);
+    transition: clip-path var(--menu-reveal-duration) var(--ease-out);
     display: flex; flex-direction: column; justify-content: center;
     padding: 4.5rem var(--pad) 8rem;
     /* El cierre es INSTANTÁNEO a propósito (19/10/2026). Se probó a retrasar
@@ -333,6 +324,20 @@ body.menu-open .menu-overlay {
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     visibility: visible;
+}
+/* Con movimiento reducido no hay apertura circular que esperar. */
+@media (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    body.menu-open .menu-overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        animation: menu-set-backdrop 1ms step-end var(--menu-reveal-duration) forwards;
+    }
+}
+@keyframes menu-set-backdrop {
+    from, to {
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+    }
 }
 .menu-links { display: flex; flex-direction: column; gap: clamp(0.7rem, 1.8vw, 1.2rem); }
 .menu-links a {
