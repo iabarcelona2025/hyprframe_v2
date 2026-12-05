@@ -47,10 +47,9 @@ html {
    fino; allí el tween escribe el movimiento en cada frame y sustituye el
    comportamiento nativo de las anclas. `is-scrolling` es una señal separada:
    se marca también con scroll táctil nativo para pausar temporalmente el
-   terminal del hero y su animación de «respiración». El vídeo sigue reproduciéndose.
+   terminal del hero. El vídeo sigue reproduciéndose.
    (05/10/2026) */
 html.hf-smooth { scroll-behavior: auto; }
-html.is-scrolling .hero-video { animation-play-state: paused; }
 
 body {
     background: var(--bg);
@@ -294,7 +293,6 @@ body.menu-open .site-header { z-index: 900; }
 html:has(body.menu-open) { overflow: hidden; }
 /* Reserve the scrollbar track only on pages that actually have this menu. */
 html:has(.menu-overlay) { scrollbar-gutter: stable; }
-body.menu-open .hero-video { animation-play-state: paused; }
 
 /* ── Fullscreen menu ─────────────────────────────────────── */
 /* El velo NO anima el radio del desenfoque (18/10/2026). Subir blur(0) →
@@ -405,11 +403,6 @@ body.menu-open .menu-lang { opacity: 1; transform: translateY(0); transition-del
 .hero-video {
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; opacity: 0.58;
-    animation: heroBreath 18s ease-in-out infinite alternate;
-}
-@keyframes heroBreath {
-    from { transform: scale(1); }
-    to { transform: scale(1.08); }
 }
 .hero-veil {
     position: absolute; inset: 0;

@@ -143,11 +143,11 @@ test('la apertura circular de clip-path se conserva en 0,8 s', () => {
         /clip-path:\s*circle\(150% at calc\(100% - 3rem\) 2\.5rem\)/);
 });
 
-test('el vídeo del hero conserva su animación y sólo se pausa mientras el menú lo tapa', () => {
+test('el vídeo del hero no tiene zoom CSS y se pausa mientras el menú lo tapa', () => {
     const video = regla('.hero-video');
     assert.match(video, /opacity:\s*0\.58/);
-    assert.match(video, /animation:\s*heroBreath 18s ease-in-out infinite alternate/);
-    assert.match(regla('body.menu-open .hero-video'), /animation-play-state:\s*paused/);
+    assert.match(video, /object-fit:\s*cover/);
+    assert.doesNotMatch(video, /(?:animation|transform)\s*:/);
     const js = fs.readFileSync(path.join(root, 'script.js'), 'utf8');
     assert.match(js, /resumeHeroVideo = !heroVideo\.paused/);
     assert.match(js, /if \(resumeHeroVideo\) heroVideo\.pause\(\)/);
@@ -283,7 +283,7 @@ test('la animación del contenido del menú no se toca', () => {
 test('las páginas EN/ES piden styles.css con la versión de caché nueva', () => {
     for (const page of ['index.html', 'es/index.html']) {
         const html = fs.readFileSync(path.join(root, page), 'utf8');
-        assert.match(html, /styles\.css\?v=237/, `${page} debe pedir styles.css?v=237`);
+        assert.match(html, /styles\.css\?v=239-hero-no-zoom"/, `${page} debe pedir el CSS sin zoom`);
         assert.doesNotMatch(html, /styles\.css\?v=236/, `${page} no puede quedarse en la versión vieja`);
     }
     // EN y ES comparten la misma hoja (es/styles.css es un symlink).
@@ -296,8 +296,10 @@ test('ninguna página se queda atrás con la versión de caché', () => {
     assert.ok(paginas.length >= 20, 'se han recorrido las páginas del repo');
     for (const pagina of paginas) {
         const html = fs.readFileSync(pagina, 'utf8');
-        assert.doesNotMatch(html, /styles\.css\?v=(?!237)\d+/,
-            `${path.relative(root, pagina)} pide una versión vieja de styles.css`);
+        const local = path.relative(root, pagina);
+        const esperado = /^(?:es\/)?index\.html$/.test(local) ? '239-hero-no-zoom' : '237';
+        assert.equal(html.match(/styles\.css\?v=([^"]+)"/)?.[1], esperado,
+            `${local} pide la versión correspondiente de styles.css`);
     }
 });
 

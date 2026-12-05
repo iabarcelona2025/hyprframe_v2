@@ -164,7 +164,7 @@
 
         // El scroll escrito por la inercia renueva la marca compartida en cada
         // frame; la rueda también la activa desde el gesto inicial. Así el
-        // terminal pausa sus escrituras y CSS pausa la «respiración» del hero,
+        // terminal pausa sus escrituras,
         // pero el vídeo continúa reproduciéndose.
         addEventListener("scroll", markScrolling, { passive: true });
         addEventListener("wheel", markScrolling, { passive: true });

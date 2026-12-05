@@ -11,8 +11,7 @@
    - Un scroll que no escribimos nosotros (barra, teclado nativo, anclas del
      navegador) toma el mando y resincroniza el destino.
    - Teclado y anclas del documento usan la misma inercia.
-   - Cuando está activo, el CSS deja de animar los saltos de ancla y el vídeo del
-     hero pausa su «respiración» mientras se desplaza.
+   - Cuando está activo, el CSS deja de animar los saltos de ancla.
    - En táctil se conserva el scroll nativo, pero se marca su actividad para que
      el terminal del hero pueda pausar temporalmente sus escrituras.
    - Todas las páginas públicas (landing, 20 fichas, legacy y 404) lo cargan, y
@@ -255,8 +254,8 @@ const smoothEnabled = (page) => page.doc.documentElement.classList.contains("hf-
 {
     check("styles.css quita la animación nativa de anclas cuando hay inercia",
         /html\.hf-smooth \{ scroll-behavior: auto; \}/.test(css));
-    check("styles.css pausa la respiración del vídeo mientras se desplaza",
-        /html\.is-scrolling \.hero-video \{ animation-play-state: paused; \}/.test(css));
+    check("styles.css no vuelve a introducir el zoom del vídeo del hero",
+        !/heroBreath/.test(css));
 }
 
 /* ── 9a. Y funciona igual en una ficha de proyecto (que no carga script.js) ─ */
