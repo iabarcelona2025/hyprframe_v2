@@ -317,7 +317,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // enlace (transition-delay 0,15 s). El blur espera a que acabe el círculo.
     check("burger overlay keeps the 0.8s circular opening and defers the fixed blur",
         /--menu-reveal-duration:\s*0\.8s/.test(css) && /\.menu-overlay\s*\{[^}]*transition:\s*clip-path var\(--menu-reveal-duration\) var\(--ease-out\)/.test(css) &&
-        /animation:\s*menu-fade-backdrop 0\.26s ease-in-out var\(--menu-reveal-duration\) forwards/.test(css) &&
+        /animation:\s*menu-fade-backdrop 0\.18s ease-out var\(--menu-reveal-duration\) forwards/.test(css) &&
         /@keyframes menu-fade-backdrop\s*\{\s*from, to\s*\{[^}]*backdrop-filter:\s*blur\(14px\)/.test(css));
     check("the first menu link still starts at 0.15s",
         /body\.menu-open \.menu-links a:nth-child\(1\)\s*\{\s*transition-delay:\s*0\.15s;/.test(css));
