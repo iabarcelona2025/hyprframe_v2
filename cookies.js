@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════
    HYPRFRAME — consentimiento de cookies
    Widget autónomo (vanilla JS, sin dependencias). Inyecta la barra de
-   consentimiento y guarda la decisión del visitante en localStorage.
+   consentimiento y comparte la decisión en los tres sitios HYPRFRAME.
 
    Conformidad (LSSI-CE art. 22.2 y RGPD):
    · Aceptar y rechazar están al mismo nivel: los dos botones viven en la
@@ -24,10 +24,12 @@
 
     const STORAGE_KEY = "hfCookieConsent";
     const REMEMBER_MS = 180 * 24 * 60 * 60 * 1000; // se vuelve a preguntar a los 6 meses
-    const RECORD_VERSION = 2;  // súbelo si cambian el texto o las finalidades
-    /* Relativo a propósito: la política vive en la raíz y en /es/, así que el
-       mismo href resuelve a /cookie-policy.html o a /es/cookie-policy.html. */
-    const POLICY_URL = "cookie-policy.html";
+    const RECORD_VERSION = 3; // v3 es la primera elección que cubre los tres sitios.
+    const SHARED_HOSTS = ["hyprframe.com", "www.hyprframe.com", "clb.hyprframe.com", "upscale.hyprframe.com"];
+    const USE_SHARED_COOKIE = location.protocol === "https:" && SHARED_HOSTS.includes(location.hostname);
+    const COOKIE_ATTRIBUTES = "; Domain=hyprframe.com; Path=/; Secure; SameSite=Lax";
+    let temporaryRecord = null;
+    const POLICY_URL = isSpanish() ? "/es/cookie-policy.html" : "/cookie-policy.html";
 
     /* ── Consent Mode v2 de Google — ACTIVADO ───────────────
        El interruptor vive en el <head> de cada página, justo encima del
@@ -43,7 +45,9 @@
         const state = value === "granted" ? "granted" : "denied";
         window.gtag("consent", "update", {
             analytics_storage: state,
-            ad_storage: state,
+            ad_storage: "denied",
+            ad_user_data: "denied",
+            ad_personalization: "denied",
         });
     }
 
@@ -56,7 +60,7 @@
     const TEXTS = {
         en: {
             label: "Cookie consent",
-            text: "This website uses cookies. For more information, see our",
+            text: "Your choice on optional analytics cookies applies to HYPRFRAME, Cinematic Look Builder and HYPR SCALE. See our",
             link: "Cookie Policy",
             accept: "Accept",
             reject: "Decline",
@@ -66,12 +70,12 @@
             necessaryState: "Always on",
             necessaryDesc: "Required to browse the site, remember your choice and send the contact form. They do not identify you.",
             analyticsName: "Analytics",
-            analyticsDesc: "Google Analytics 4 (G-6MW201KGC9): aggregated statistics about visits, to know which pages work. Only loads if you accept.",
+            analyticsDesc: "Google Analytics measures visits where it is enabled on hyprframe.com. Analytics cookies are allowed only if you accept.",
             save: "Save preferences",
         },
         es: {
             label: "Consentimiento de cookies",
-            text: "Este sitio web usa cookies. Para más información, consulta nuestra",
+            text: "Tu elección sobre las cookies de analítica opcionales se aplica a HYPRFRAME, Cinematic Look Builder y HYPR SCALE. Consulta nuestra",
             link: "Política de cookies",
             accept: "Aceptar",
             reject: "Rechazar",
@@ -81,7 +85,7 @@
             necessaryState: "Siempre activas",
             necessaryDesc: "Imprescindibles para navegar, recordar tu decisión y enviar el formulario de contacto. No te identifican.",
             analyticsName: "Analítica",
-            analyticsDesc: "Google Analytics 4 (G-6MW201KGC9): estadísticas agregadas de visitas, para saber qué páginas funcionan. Solo se carga si aceptas.",
+            analyticsDesc: "Google Analytics mide las visitas en las páginas de hyprframe.com donde está habilitado. Las cookies de analítica solo se permiten si aceptas.",
             save: "Guardar preferencias",
         },
     };
@@ -89,45 +93,55 @@
     const t = () => (isSpanish() ? TEXTS.es : TEXTS.en);
 
     /* ── Persistencia de la decisión ──────────────────────── */
-    // El registro es { value, purposes, until, ts, v }. Los registros de la
-    // versión anterior ({ value, until }) se siguen leyendo: se reinterpretan
-    // como una decisión global sobre todas las finalidades.
+    function getRawConsent() {
+        if (!USE_SHARED_COOKIE) return localStorage.getItem(STORAGE_KEY);
+        const prefix = STORAGE_KEY + "=";
+        const entry = document.cookie.split(";").map((part) => part.trim())
+            .find((part) => part.startsWith(prefix));
+        return entry ? decodeURIComponent(entry.slice(prefix.length)) : null;
+    }
+
+    function removeStoredConsent() {
+        if (USE_SHARED_COOKIE) document.cookie = STORAGE_KEY + "=; Max-Age=0" + COOKIE_ATTRIBUTES;
+        else localStorage.removeItem(STORAGE_KEY);
+    }
+
     function readConsent() {
+        // No se amplía una aceptación antigua de localStorage a otros sitios.
         try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return null;
+            const raw = getRawConsent();
+            if (!raw) return temporaryRecord;
             const data = JSON.parse(raw);
-            // Consentimiento caducado: se borra y se vuelve a preguntar.
-            if (typeof data.until !== "number" || Date.now() > data.until) {
-                localStorage.removeItem(STORAGE_KEY);
-                return null;
-            }
-            if (data.value !== "granted" && data.value !== "denied") return null;
-            const analytics = data.purposes && typeof data.purposes.analytics === "boolean"
-                ? data.purposes.analytics
-                : data.value === "granted";
-            return {
-                value: data.value,
-                purposes: { necessary: true, analytics },
-                ts: typeof data.ts === "number" ? data.ts : null,
-                v: typeof data.v === "number" ? data.v : 1,
-            };
-        } catch (e) {
-            return null; // JSON corrupto o storage bloqueado
-        }
+            const now = Date.now();
+            if (data?.v === RECORD_VERSION && Number.isFinite(data.ts) && Number.isFinite(data.until)
+                && data.ts <= now && data.until > now && data.until - data.ts === REMEMBER_MS
+                && data.purposes?.necessary === true && typeof data.purposes.analytics === "boolean"
+                && data.value === (data.purposes.analytics ? "granted" : "denied")) return data;
+            removeStoredConsent();
+        } catch (e) { /* Registro no válido o almacenamiento bloqueado. */ }
+        return temporaryRecord;
     }
 
     function writeConsent(value, analytics) {
+        const ts = Date.now();
         const record = {
             value,
             purposes: { necessary: true, analytics: !!analytics },
-            ts: Date.now(),
+            ts,
             v: RECORD_VERSION,
-            until: Date.now() + REMEMBER_MS,
+            until: ts + REMEMBER_MS,
         };
+        const raw = JSON.stringify(record);
+        temporaryRecord = null;
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
-        } catch (e) { /* storage bloqueado: se preguntará en la próxima visita */ }
+            if (USE_SHARED_COOKIE) {
+                document.cookie = STORAGE_KEY + "=" + encodeURIComponent(raw)
+                    + "; Max-Age=" + REMEMBER_MS / 1000 + COOKIE_ATTRIBUTES;
+            } else {
+                localStorage.setItem(STORAGE_KEY, raw);
+            }
+            if (getRawConsent() !== raw) temporaryRecord = record;
+        } catch (e) { temporaryRecord = record; }
         return record;
     }
 
@@ -208,11 +222,13 @@
         hide(banner);
         api.consent = record.value;
         api.record = record;
+        syncPolicyToggles();
     }
 
     /* Reabre la barra de preferencias desde el botón «Cookie settings» /
        «Configurar cookies» del pie y desde la API pública. */
     function open() {
+        refreshConsent(false);
         let banner = document.getElementById("cookieBanner");
         if (!banner) {
             banner = buildBanner();
@@ -224,6 +240,7 @@
             banner.hidden = false;
             requestAnimationFrame(() => banner.classList.add("show"));
         }
+        banner.dataset.cookieManual = "true";
         const first = banner.querySelector(".cookie-accept");
         if (first && typeof first.focus === "function") first.focus();
         return banner;
@@ -236,11 +253,14 @@
         applyConsent(record.purposes.analytics ? "granted" : "denied");
         api.consent = record.value;
         api.record = record;
+        syncPolicyToggles();
         return record;
     }
 
     function reset() {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* nada que borrar */ }
+        temporaryRecord = null;
+        try { removeStoredConsent(); } catch (e) { /* nada que borrar */ }
+        applyConsent("denied");
         api.consent = null;
         api.record = null;
         return open();
@@ -291,12 +311,34 @@
     };
     window.HFCookies = api;
 
-    if (!consent) {
+    function showInitialBanner() {
+        if (document.getElementById("cookieBanner")) return;
         const banner = buildBanner();
         banner.addEventListener("click", onClick);
         document.body.appendChild(banner);
         reveal(banner);
     }
+
+    function refreshConsent(updateBanner = true) {
+        const record = readConsent();
+        if (record?.ts === api.record?.ts && record?.value === api.record?.value) return;
+        api.record = record;
+        api.consent = record?.value ?? null;
+        applyConsent(record?.value ?? "denied");
+        syncPolicyToggles();
+        const banner = document.getElementById("cookieBanner");
+        if (banner?.dataset.cookieManual === "true") syncPrefs(banner, record);
+        else if (updateBanner && record && banner) hide(banner);
+        else if (updateBanner && !record) showInitialBanner();
+    }
+
+    if (!consent) showInitialBanner();
+    // Una pestaña de otro subdominio puede haber cambiado la elección.
+    window.addEventListener("pageshow", () => refreshConsent());
+    window.addEventListener("focus", () => refreshConsent());
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshConsent();
+    });
 
     // Retirada del consentimiento desde el pie, delegado para todas las páginas.
     document.addEventListener("click", (event) => {

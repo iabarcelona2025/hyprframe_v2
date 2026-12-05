@@ -99,7 +99,7 @@
                 <li><a href="https://support.brave.app/hc/en-us/articles/360048833872-How-Do-I-Clear-Cookies-And-Site-Data-In-Brave" target="_blank" rel="noopener">Configuración de cookies en Brave</a></li>
             </ul>
             <p>
-                Si borras el registro <em>cookieConsent</em>, volveremos a pedirte el consentimiento
+                Si borras el registro <em>hfCookieConsent</em>, volveremos a pedirte el consentimiento
                 en la siguiente visita, como es preceptivo.
             </p>
 
@@ -137,8 +137,8 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>cookieConsent<br /><span class="legal-note-inline">(hfCookieConsent)</span></td>
-                            <td>Se guarda cuando eliges tus preferencias de cookies. Evita que la barra de cookies vuelva a aparecer.</td>
+                            <td>hfCookieConsent</td>
+                            <td>Guarda solo tu elección durante 180 días y la comparte entre hyprframe.com, clb.hyprframe.com y upscale.hyprframe.com para no volver a preguntarte en cada sitio.</td>
                             <td>6 meses</td>
                         </tr>
                         <tr>
@@ -165,15 +165,13 @@
                 </div>
                 <p id="analyticsDesc">
                     Las cookies analíticas nos ayudan a entender cómo interactúan los visitantes con
-                    nuestro sitio web. Usamos Google Analytics para recoger información como
+                    nuestro sitio web. Google Analytics está habilitado en las páginas de hyprframe.com que lo incorporan, no en las aplicaciones CLB ni HYPR SCALE. Se usa para medir, por ejemplo,
                     páginas vistas, tiempo en el sitio y recorridos de usuario. Estos datos nos
                     ayudan a mejorar el rendimiento y la experiencia. Solo se instalan si las
                     aceptas, y toda la información es agregada y no puede usarse para identificarte.
                 </p>
                 <p>
-                    Hasta que no aceptas, Google Analytics funciona sin cookies: no se guarda ningún
-                    identificador en tu dispositivo ni se recoge la información descrita. Puedes
-                    activarlas o desactivarlas en cualquier momento con el interruptor de arriba.
+                    Mientras no aceptes, no se permiten las cookies de analítica. Puedes cambiar la elección para los tres sitios con el interruptor de arriba o desde «Configurar cookies» en cualquiera de ellos.
                 </p>
                 <table class="legal-table">
                     <thead>
@@ -269,6 +267,6 @@
     })();
     </script>
     <script src="smooth-scroll.js?v=3" defer></script>
-    <script src="cookies.js?v=5" defer></script>
+    <script src="cookies.js?v=consent-shared-3" defer></script>
 </body>
 </html>

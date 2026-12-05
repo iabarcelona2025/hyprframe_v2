@@ -55,6 +55,11 @@ function boot(page, storage = null, blockStorage = false, transform = null) {
     return { window, doc: window.document, errors };
 }
 
+const consentFixture = (value, remaining = 864e5) => {
+    const until = Date.now() + remaining;
+    return JSON.stringify({ value, v: 3, until, ts: until - 180 * 864e5,
+        purposes: { necessary: true, analytics: value === "granted" } });
+};
 const bannerOf = (doc) => doc.getElementById("cookieBanner");
 // El gtag original de la página. cookies.js no debe añadir ninguno más.
 const gtagCount = (doc) => doc.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length;
@@ -84,7 +89,7 @@ const consentOf = (window) => {
 
     /* ── 3. Volver con el consentimiento ya concedido ── */
     ctx = boot("legacy.html", {
-        hfCookieConsent: JSON.stringify({ value: "granted", until: Date.now() + 864e5 }),
+        hfCookieConsent: consentFixture("granted"),
     });
     ctx.window.eval(cookiesJs);
     await wait(60);
@@ -103,7 +108,7 @@ const consentOf = (window) => {
 
     /* ── 5. Volver habiendo rechazado ── */
     ctx = boot("legacy.html", {
-        hfCookieConsent: JSON.stringify({ value: "denied", until: Date.now() + 864e5 }),
+        hfCookieConsent: consentFixture("denied"),
     });
     ctx.window.eval(cookiesJs);
     await wait(60);
@@ -111,7 +116,7 @@ const consentOf = (window) => {
 
     /* ── 6. Consentimiento caducado ── */
     ctx = boot("legacy.html", {
-        hfCookieConsent: JSON.stringify({ value: "granted", until: Date.now() - 1000 }),
+        hfCookieConsent: consentFixture("granted", -1000),
     });
     ctx.window.eval(cookiesJs);
     await wait(60);
@@ -243,7 +248,7 @@ const consentOf = (window) => {
         consentUpdates(ctx.window)[0]?.analytics_storage === "denied");
 
     ctx = boot("legacy.html", {
-        hfCookieConsent: JSON.stringify({ value: "granted", until: Date.now() + 864e5 }),
+        hfCookieConsent: consentFixture("granted"),
     });
     ctx.window.HYPRFRAME_CONSENT_MODE = true;
     ctx.window.eval(cookiesJs);
@@ -259,7 +264,7 @@ const consentOf = (window) => {
     const banner = bannerOf(ctx.doc);
     const policyLink = banner.querySelector(".cookie-link");
     check("Barra: enlaza la política de cookies",
-        !!policyLink && policyLink.getAttribute("href") === "cookie-policy.html");
+        !!policyLink && policyLink.getAttribute("href") === "/cookie-policy.html");
     check("Barra: aceptar y rechazar comparten fila y peso",
         !!banner.querySelector(".cookie-actions .cookie-accept") &&
         !!banner.querySelector(".cookie-actions .cookie-reject") &&
@@ -284,7 +289,7 @@ const consentOf = (window) => {
     check("Registro: guarda finalidades, fecha y versión",
         record.purposes && record.purposes.necessary === true &&
         record.purposes.analytics === false &&
-        typeof record.ts === "number" && record.v === 2,
+        typeof record.ts === "number" && record.v === 3,
         JSON.stringify(record));
 
     ctx = boot("legacy.html");
@@ -303,7 +308,7 @@ const consentOf = (window) => {
 
     /* ── 15. Retirada del consentimiento desde el pie de página ── */
     ctx = boot("legacy.html", {
-        hfCookieConsent: JSON.stringify({ value: "granted", until: Date.now() + 864e5 }),
+        hfCookieConsent: consentFixture("granted"),
     });
     ctx.window.eval(cookiesJs);
     await wait(60);
@@ -380,7 +385,7 @@ const consentOf = (window) => {
     await wait(60);
     const bar = bannerOf(ctx.doc);
     check("Barra: el texto es el de la referencia",
-        /This website uses cookies\. For more information, see our/.test(bar.textContent));
+        /Your choice on optional analytics cookies applies to HYPRFRAME, Cinematic Look Builder and HYPR SCALE/.test(bar.textContent));
     check("Barra: botones Accept, Decline y Preferences",
         bar.querySelector(".cookie-accept").textContent.trim() === "Accept" &&
         bar.querySelector(".cookie-reject").textContent.trim() === "Decline" &&
@@ -420,7 +425,7 @@ const consentOf = (window) => {
     check("Política: apagarlo retira el consentimiento", consentOf(ctx.window) === "denied");
 
     ctx = boot("cookie-policy.html", {
-        hfCookieConsent: JSON.stringify({ value: "granted", until: Date.now() + 864e5 }),
+        hfCookieConsent: consentFixture("granted"),
     });
     ctx.window.eval(cookiesJs);
     await wait(60);

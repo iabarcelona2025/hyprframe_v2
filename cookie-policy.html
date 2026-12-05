@@ -98,7 +98,7 @@
                 <li><a href="https://support.brave.app/hc/en-us/articles/360048833872-How-Do-I-Clear-Cookies-And-Site-Data-In-Brave" target="_blank" rel="noopener">Cookie settings in Brave</a></li>
             </ul>
             <p>
-                If you delete the <em>cookieConsent</em> record, we will ask for your consent again
+                If you delete the <em>hfCookieConsent</em> record, we will ask for your consent again
                 on the next visit, as we must.
             </p>
 
@@ -135,8 +135,8 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>cookieConsent<br /><span class="legal-note-inline">(hfCookieConsent)</span></td>
-                            <td>This cookie is set when you save your cookie preferences. It prevents the cookie banner from appearing again.</td>
+                            <td>hfCookieConsent</td>
+                            <td>Stores only your choice for 180 days and shares it between hyprframe.com, clb.hyprframe.com and upscale.hyprframe.com so we do not ask again on each site.</td>
                             <td>6 months</td>
                         </tr>
                         <tr>
@@ -163,15 +163,13 @@
                 </div>
                 <p id="analyticsDesc">
                     Analytical cookies help us understand how visitors interact with our website. We
-                    use Google Analytics to collect information like page views, time spent on site
+                    use Google Analytics on the pages of hyprframe.com that include it, not in the CLB or HYPR SCALE apps. It measures page views, time spent on site
                     and user paths. This data helps us improve site performance and user experience.
                     They are only set if you accept them, and all information is aggregated and
                     cannot be used to identify you.
                 </p>
                 <p>
-                    Until you accept, Google Analytics runs in cookieless mode: no identifier is
-                    stored on your device, and the data described above is not collected. You can
-                    turn them on or off at any moment with the switch above.
+                    Analytics cookies are not allowed unless you accept. You can change your choice for all three sites using the switch above or via Cookie settings on any of them.
                 </p>
                 <table class="legal-table">
                     <thead>
@@ -264,6 +262,6 @@
     })();
     </script>
     <script src="smooth-scroll.js?v=3" defer></script>
-    <script src="cookies.js?v=5" defer></script>
+    <script src="cookies.js?v=consent-shared-3" defer></script>
 </body>
 </html>
