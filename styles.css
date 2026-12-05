@@ -724,6 +724,19 @@ body.menu-open .hero-marquee .marquee-track { animation-play-state: paused; }
 body.menu-open .log-caret { animation-play-state: paused; }
 @keyframes logCaret { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
+/* Solo durante la escritura optimizada: agrupar el filtrado y revelar
+   texto precompuesto en la línea activa, sin recalcular su ancho cada paso. */
+html.hf-terminal-reveal .log-line,
+html.hf-terminal-reveal .log-num {filter:none;}
+html.hf-terminal-reveal .hero-log {filter:contrast(1.18) brightness(1.06) saturate(1.05) blur(.235px);}
+html.hf-terminal-reveal .log-num {
+ color:rgba(176,241,2,.60);
+ text-shadow:0 0 8px rgba(176,241,2,.28),0 0 16px rgba(176,241,2,.14);
+}
+.log-line--reveal { position:relative; min-height:1.3em; contain:layout; }
+.log-reveal-content { display:block; min-height:1.3em; }
+.log-line--reveal > .log-caret { position:absolute; left:0; top:0.18em; }
+
 /* Móvil: el bloque del hero (kicker + título + sub) se sube entero para
    separarlo del SCROLL. El cue y la marquee son absolutos y ocupan ~10.5rem
    al fondo; reservarlos con padding-bottom sube el bloque centrado y evita

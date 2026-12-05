@@ -283,7 +283,7 @@ test('la animación del contenido del menú no se toca', () => {
 test('las páginas EN/ES piden styles.css con la versión de caché nueva', () => {
     for (const page of ['index.html', 'es/index.html']) {
         const html = fs.readFileSync(path.join(root, page), 'utf8');
-        assert.match(html, /styles\.css\?v=239-hero-no-zoom"/, `${page} debe pedir el CSS sin zoom`);
+        assert.match(html, /styles\.css\?v=240-terminal-reveal"/, `${page} debe pedir el CSS de la portada`);
         assert.doesNotMatch(html, /styles\.css\?v=236/, `${page} no puede quedarse en la versión vieja`);
     }
     // EN y ES comparten la misma hoja (es/styles.css es un symlink).
@@ -297,7 +297,7 @@ test('ninguna página se queda atrás con la versión de caché', () => {
     for (const pagina of paginas) {
         const html = fs.readFileSync(pagina, 'utf8');
         const local = path.relative(root, pagina);
-        const esperado = /^(?:es\/)?index\.html$/.test(local) ? '239-hero-no-zoom' : '237';
+        const esperado = /^(?:es\/)?index\.html$/.test(local) ? '240-terminal-reveal' : '237';
         assert.equal(html.match(/styles\.css\?v=([^"]+)"/)?.[1], esperado,
             `${local} pide la versión correspondiente de styles.css`);
     }

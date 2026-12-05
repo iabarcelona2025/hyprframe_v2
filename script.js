@@ -542,7 +542,67 @@
         ];
 
         const linesEl = heroLog.querySelector("[data-log-lines]");
-
+        const widths = new Map();
+        const supportsReveal = !reduced && typeof CSS !== "undefined" &&
+            typeof CSS.supports === "function" &&
+            CSS.supports("clip-path", "inset(-1.5em calc(100% - 1ch) -1.5em -1em)");
+        let measure = null;
+        if (supportsReveal) {
+            try { measure = document.createElement("canvas").getContext("2d"); }
+            catch (e) { /* Conservar la escritura original si el canvas está restringido. */ }
+        }
+        const optimize = !!measure;
+        if (optimize) {
+            document.documentElement.classList.add("hf-terminal-reveal");
+            if ("fontKerning" in measure) measure.fontKerning = "none";
+        }
+        let measureFont = '';
+        function measureFallback(value) {
+            if (!widths.has(value)) {
+                if (!measureFont) {
+                    const cs = getComputedStyle(linesEl);
+                    measureFont = cs.fontSize + ' ' + cs.fontFamily;
+                }
+                measure.font = measureFont;
+                widths.set(value, measure.measureText(value).width);
+            }
+            return widths.get(value);
+        }
+        // Solo se recorta la línea activa. Las líneas completas conservan su estructura.
+        function reveal(line) {
+            if (!line.content) return;
+            let suffix = '';
+            const count = line.count;
+            if (line.hasWide) suffix = line.raw.slice(0, count);
+            const left = suffix && /[^\x00-\x7f]/.test(suffix)
+                ? measureFallback(suffix).toFixed(3) + 'px' : count + 'ch';
+            line.content.style.clipPath = 'inset(-1.5em calc(100% - ' + left + ') -1.5em -1em)';
+            if (caret.parentNode === line.el) caret.style.transform = 'translateX(' + left + ')';
+        }
+        function changeLineRenderer(line, enabled) {
+            if (enabled === !!line.content) return;
+            if (enabled) {
+                const content = document.createElement('span');
+                content.className = 'log-reveal-content';
+                for (const part of line.parts) {
+                    content.appendChild(part.element);
+                    part.node.data = part.full;
+                }
+                line.el.prepend(content);
+                line.el.classList.add('log-line--reveal');
+                line.content = content;
+                reveal(line);
+            } else {
+                for (const part of line.parts) {
+                    line.el.insertBefore(part.element, line.content);
+                    part.node.data = part.full.slice(0, part.written);
+                }
+                line.content.remove();
+                line.content = null;
+                line.el.classList.remove('log-line--reveal');
+                if (caret.parentNode === line.el) caret.style.removeProperty('transform');
+            }
+        }
         // Campo {{muestra:nombre}} · hex 0x… · notación científica (1e-05)
         // · números (-?d[,ddd][.ddd]). Las formas, IDs e índices enteros quedan
         // como texto estructural, sin resaltar.
@@ -579,7 +639,7 @@
             const addText = (str) => {
                 const node = document.createTextNode("");
                 el.appendChild(node);
-                parts.push({ node: node, full: str });
+                parts.push({ node, element:node, full:str, written:0 });
             };
             while ((m = TOKEN.exec(text))) {
                 if (m.index > last) addText(text.slice(last, m.index));
@@ -592,14 +652,15 @@
                     const node = document.createTextNode("");
                     span.appendChild(node);
                     el.appendChild(span);
-                    parts.push({ node: node, full: spec.sample });
+                    parts.push({ node, element:span, full:spec.sample, written:0 });
                 }
                 last = m.index + m[0].length;
             }
             if (last < text.length) addText(text.slice(last));
             // las líneas en blanco necesitan contenido para ocupar su alto
             if (!parts.length) addText(" ");
-            return { el: el, parts: parts, pi: 0, done: false };
+            const raw = parts.map(p => p.full).join('');
+            return { el, parts, raw, hasWide:/[^\x00-\x7f]/.test(raw), count:0, content:null, pi:0, done:false };
         }
 
         /* El landing es una página estática, así que al volver desde otra página
@@ -633,7 +694,11 @@
                         part.node.data = part.full;
                     }
                 });
-                line.pi = line.parts.findIndex((part) => part.node.data.length < part.full.length);
+                for (const part of line.parts) {
+                    part.written = part.node.data.length;
+                    line.count += part.written;
+                }
+                line.pi = line.parts.findIndex((part) => part.written < part.full.length);
                 if (line.pi < 0) line.pi = line.parts.length;
                 line.done = saved.done !== false && line.pi >= line.parts.length;
                 if (line.done) line.el.classList.add("is-done");
@@ -647,7 +712,10 @@
                 if (old === cur) cur = null;
                 old.el.remove();
             }
-            if (cur && !reduced) cur.el.appendChild(caret);
+            if (cur && !reduced) {
+                cur.el.appendChild(caret);
+                if (optimize) changeLineRenderer(cur, true);
+            }
         }
 
         function persistLogState() {
@@ -661,7 +729,7 @@
                     lines: lines.map((line) => ({
                         index: Number(line.el.dataset.log),
                         done: line.done,
-                        parts: line.parts.map((part) => part.node.data),
+                        parts: line.parts.map((part) => part.full.slice(0, part.written)),
                     })),
                 }));
             } catch (e) {
@@ -684,6 +752,7 @@
             lines.push(cur);
             linesEl.appendChild(cur.el);
             if (!reduced) cur.el.appendChild(caret);
+            if (optimize && !reduced) changeLineRenderer(cur, true);
             while (lines.length > maxLines) {
                 const old = lines.shift();
                 if (old === cur) cur = null;   // solo pasa al reducir la ventana
@@ -695,16 +764,19 @@
         function typeChars(line, n) {
             while (n > 0 && line.pi < line.parts.length) {
                 const part = line.parts[line.pi];
-                const written = part.node.data.length;
-                const take = Math.min(n, part.full.length - written);
-                part.node.data = part.full.slice(0, written + take);
+                const take = Math.min(n, part.full.length - part.written);
+                part.written += take;
+                line.count += take;
+                if (!line.content) part.node.data = part.full.slice(0, part.written);
                 n -= take;
-                if (part.node.data.length >= part.full.length) line.pi++;
+                if (part.written >= part.full.length) line.pi++;
             }
+            if (line.content && line.pi < line.parts.length) reveal(line);
             return n;
         }
 
         function finishLine(line) {
+            if (line.content) changeLineRenderer(line, false);
             line.done = true;
             line.el.classList.add("is-done");
         }
@@ -712,6 +784,8 @@
         // Ajusta el font-size al alto disponible y deriva cuántas líneas caben
         // (esa es la ventana: una vez llena, el bloque ya solo scrollea).
         function fit() {
+            widths.clear();
+            measureFont = '';
             const cs = getComputedStyle(linesEl);
             const avail = linesEl.getBoundingClientRect().height
                 - (parseFloat(cs.paddingTop) || 0)
@@ -721,6 +795,7 @@
                 heroLog.style.setProperty("--log-fs", fs.toFixed(2) + "px");
                 maxLines = Math.max(4, Math.floor(avail / (fs * LEAD)));
             }
+            if (cur && cur.content) reveal(cur);
             while (lines.length > maxLines) {
                 const old = lines.shift();
                 if (old === cur) cur = null;
@@ -746,7 +821,8 @@
             while (lines.length < maxLines) {
                 nextLine();
                 if (!cur) break;
-                cur.parts.forEach((p) => { p.node.data = p.full; });
+                cur.parts.forEach((p) => { p.node.data = p.full; p.written = p.full.length; });
+                cur.count = cur.raw.length;
                 cur.pi = cur.parts.length;
                 finishLine(cur);
                 cur = null;
