@@ -295,13 +295,12 @@ html:has(body.menu-open) { overflow: hidden; }
 html:has(.menu-overlay) { scrollbar-gutter: stable; }
 
 /* ── Fullscreen menu ─────────────────────────────────────── */
-/* El círculo se abre sin desenfoque para no componer ambas capas a la
-   vez. Al terminar el recorte, el velo recupera su blur fijo de 14px.
-   Cerrado no deja ningún filtro activo detrás del contenido. */
+/* El círculo se abre sin desenfoque. Cuando termina, una capa separada
+   aumenta su opacidad sin animar el radio del desenfoque. */
+:root { --menu-reveal-duration: 0.8s; }
 .menu-overlay {
     position: fixed; inset: 0; z-index: 850;
     /* Mantener estable la composición del velo durante la apertura. */
-    --menu-reveal-duration: 0.8s;
     transform: translateZ(0);
     background: rgba(5, 5, 5, 0.65);
     backdrop-filter: none;
@@ -330,14 +329,28 @@ body.menu-open .menu-overlay {
     body.menu-open .menu-overlay {
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
-        animation: menu-set-backdrop 1ms step-end var(--menu-reveal-duration) forwards;
+    }
+    /* Detrás del velo y de sus enlaces, sin interceptar toques. No existe
+       con el menú cerrado. Durante el círculo, sigue invisible y sin filtro. */
+    body.menu-open:has(.menu-overlay)::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 849;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        animation: menu-fade-backdrop 0.26s ease-in-out var(--menu-reveal-duration) forwards;
     }
 }
-@keyframes menu-set-backdrop {
+@keyframes menu-fade-backdrop {
     from, to {
+        visibility: visible;
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
     }
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 .menu-links { display: flex; flex-direction: column; gap: clamp(0.7rem, 1.8vw, 1.2rem); }
 .menu-links a {

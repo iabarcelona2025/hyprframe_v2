@@ -78,18 +78,21 @@ function paginasConStyles() {
     return salida.filter((f) => /styles\.css\?v=\d+/.test(fs.readFileSync(f, 'utf8')));
 }
 
-test('el velo abre sin desenfoque y recupera el blur fijo al terminar', () => {
+test('el fondo difuminado aparece por fundido después de la apertura circular', () => {
     const cerrada = regla('.menu-overlay');
     assert.match(cerrada, /backdrop-filter:\s*none/);
     assert.match(cerrada, /-webkit-backdrop-filter:\s*none/);
-    assert.match(cerrada, /--menu-reveal-duration:\s*0\.8s/);
+    assert.match(regla(':root', estilos.slice(estilos.indexOf('/* El círculo se abre'))), /--menu-reveal-duration:\s*0\.8s/);
     const transicion = /transition:\s*([^;]+);/.exec(cerrada)[1];
     assert.equal(transicion, 'clip-path var(--menu-reveal-duration) var(--ease-out)');
     const mobile = /@media \(max-width: 1024px\) and \(prefers-reduced-motion: no-preference\)\s*\{\s*body\.menu-open \.menu-overlay\s*\{([^}]*)\}/.exec(estilos)[1];
     assert.match(mobile, /backdrop-filter:\s*none/);
     assert.match(mobile, /-webkit-backdrop-filter:\s*none/);
-    assert.match(mobile, /animation:\s*menu-set-backdrop 1ms step-end var\(--menu-reveal-duration\) forwards/);
-    const efecto = /@keyframes menu-set-backdrop\s*\{\s*from, to\s*\{([^}]*)\}/.exec(estilos)[1];
+    const fondo = regla('body.menu-open:has(.menu-overlay)::after');
+    assert.match(fondo, /visibility:\s*hidden/);
+    assert.match(fondo, /pointer-events:\s*none/);
+    assert.match(fondo, /animation:\s*menu-fade-backdrop 0\.26s ease-in-out var\(--menu-reveal-duration\) forwards/);
+    const efecto = /@keyframes menu-fade-backdrop\s*\{\s*from, to\s*\{([^}]*)\}\s*from\s*\{\s*opacity:\s*0;\s*\}\s*to\s*\{\s*opacity:\s*1;\s*\}/.exec(estilos)[1];
     assert.match(efecto, /backdrop-filter:\s*blur\(14px\)/);
     assert.match(efecto, /-webkit-backdrop-filter:\s*blur\(14px\)/);
     assert.match(regla('body.menu-open .menu-overlay'), /backdrop-filter:\s*blur\(14px\)/,
@@ -271,7 +274,7 @@ test('la animación del contenido del menú no se toca', () => {
 test('las páginas EN/ES piden styles.css con la versión de caché nueva', () => {
     for (const page of ['index.html', 'es/index.html']) {
         const html = fs.readFileSync(path.join(root, page), 'utf8');
-        assert.match(html, /styles\.css\?v=241"/, `${page} debe pedir el CSS de la portada`);
+        assert.match(html, /styles\.css\?v=242"/, `${page} debe pedir el CSS de la portada`);
         assert.doesNotMatch(html, /styles\.css\?v=236/, `${page} no puede quedarse en la versión vieja`);
     }
     // EN y ES comparten la misma hoja (es/styles.css es un symlink).
@@ -285,7 +288,7 @@ test('ninguna página se queda atrás con la versión de caché', () => {
     for (const pagina of paginas) {
         const html = fs.readFileSync(pagina, 'utf8');
         const local = path.relative(root, pagina);
-        const esperado = '241';
+        const esperado = '242';
         assert.equal(html.match(/styles\.css\?v=([^"]+)"/)?.[1], esperado,
             `${local} pide la versión correspondiente de styles.css`);
     }
