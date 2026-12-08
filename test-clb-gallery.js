@@ -85,9 +85,19 @@ test("desktop-only: direct #clb anchors position the whole section 18px higher",
         assert.equal(pageDoc.querySelector(".clb-cta").getAttribute("href"), destination, `${page}: enlace del botón CLB`);
         for (const menu of [".main-nav", ".menu-links"]) {
             const clb = [...pageDoc.querySelectorAll(`${menu} a`)].find(link => link.textContent.trim() === "CLB");
-            assert.equal(clb?.getAttribute("href"), destination, `${page}: enlace CLB en ${menu}`);
+            assert.equal(clb?.getAttribute("href"), "#clb", `${page}: enlace CLB en ${menu}`);
         }
         assert.ok(pageDoc.querySelector("section.clb#clb"), `${page}: la sección es el destino del ancla`);
+    }
+    for (const dir of [".", "es"]) {
+        for (const file of fs.readdirSync(path.join(root, dir)).filter(f => /^(legacy|project-.+)\.html$/.test(f))) {
+            const page = path.join(dir, file);
+            const pageDoc = new JSDOM(fs.readFileSync(path.join(root, page), "utf8")).window.document;
+            for (const menu of [".main-nav", ".menu-links"]) {
+                const clb = [...pageDoc.querySelectorAll(`${menu} a`)].find(link => link.textContent.trim() === "CLB");
+                assert.equal(clb?.getAttribute("href"), "index.html#clb", `${page}: enlace CLB en ${menu}`);
+            }
+        }
     }
     // El scroll con inercia lee ese margen (scroll-margin-top) al ir al ancla; el
     // salto nativo lo respeta por su cuenta.

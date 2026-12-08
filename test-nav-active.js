@@ -112,7 +112,7 @@ function boot({ pagina = "index.html", desktop = true } = {}) {
     return { window, doc, state, remeasure, scrollToY, wait, activeHref, legacyMarked, clickNav };
 }
 
-const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CONTACT = "#contact";
+const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CLB = "#clb", CONTACT = "#contact";
 
 /* ── 1. CSS: el apartado activo se distingue solo por el color del texto ─── */
 {
@@ -154,12 +154,12 @@ const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CONTACT = "#conta
     check("al cruzar DNAi, se enciende DNAi", page.activeHref() === SERVICES);
     page.scrollToY(6400 - LINE + 20);
     await page.wait();
-    check("al cruzar CLB, el último enlace interno activo sigue siendo DNAi", page.activeHref() === SERVICES);
+    check("al cruzar CLB, se enciende CLB", page.activeHref() === CLB);
 
     // Contact (7600) nunca cruza la línea: como máximo está en 7480.
     page.scrollToY(MAX_Y - 200);
     await page.wait();
-    check("a 200px del final todavía manda DNAi", page.activeHref() === SERVICES);
+    check("a 200px del final todavía manda CLB", page.activeHref() === CLB);
     page.scrollToY(MAX_Y);
     await page.wait();
     check("al final del documento se enciende Contact (aunque su inicio no cruce la línea)",
@@ -221,7 +221,7 @@ const GEN = "#work", ABOUT = "#about", SERVICES = "#services", CONTACT = "#conta
     const leaving = boot();
     leaving.scrollToY(6200);
     await leaving.wait();
-    check("escritorio: DNAi encendido", leaving.activeHref() === SERVICES);
+    check("escritorio: CLB encendido", leaving.activeHref() === CLB);
     leaving.state.desktop = false;                       // el usuario estrecha la ventana
     leaving.scrollToY(6200);
     await leaving.wait();
