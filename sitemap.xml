@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset
+      xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"
       xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
@@ -22,6 +23,12 @@
 <url>
   <loc>https://hyprframe.com/project-node.html</loc>
   <lastmod>2026-09-28T09:25:45+00:00</lastmod>
+  <video:video>
+    <video:thumbnail_loc>https://hyprframe.com/assets/images/node.jpg</video:thumbnail_loc>
+    <video:title>N.O.D.E. — Teaser</video:title>
+    <video:description>An urban insurgency takes action to dismantle the algorithmic mega-corporation controlling global infrastructure and water.</video:description>
+    <video:player_loc>https://player.vimeo.com/video/1227346538</video:player_loc>
+  </video:video>
 </url>      
 <url>
   <loc>https://hyprframe.com/project-deep.html</loc>
@@ -66,6 +73,12 @@
 <url>
   <loc>https://hyprframe.com/es/project-node.html</loc>
   <lastmod>2026-09-28T09:25:45+00:00</lastmod>
+  <video:video>
+    <video:thumbnail_loc>https://hyprframe.com/assets/images/node.jpg</video:thumbnail_loc>
+    <video:title>N.O.D.E. — Teaser</video:title>
+    <video:description>Una insurgencia urbana actúa para desmantelar la megacorporación algorítmica que controla la infraestructura global y el agua.</video:description>
+    <video:player_loc>https://player.vimeo.com/video/1227346538</video:player_loc>
+  </video:video>
 </url>
 <url>
   <loc>https://hyprframe.com/es/legacy.html</loc>
